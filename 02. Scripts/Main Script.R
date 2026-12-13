@@ -135,21 +135,21 @@ head(cordata2)
 #Uncorrelated variables listed below based on correlation plot
 
 #Design variables: Crop age, day sampled and spatial position
-#Point Variables: Ground cover, plant height
-#Field variables: Field size, field NDVI (mean)
-#Landscape variable: Riparian 1km, NDVI (sum) 1km
+#Point Variables: Ground cover
+#Field variables: Field size
+#Landscape variable: NDVI (sum) 1km
 
 
 #DARA PREP----
 
 ##prep variables----
-variables <- data.frame(Site = point$Site,Height = point$Plant_Height,GC = point$Ground_Cover,Position = point$Spatial_Position,ID = point$Survey_Field,X_Cor = point$X_Cor, Y_Cor = point$Y_Cor)
+variables <- data.frame(Site = point$Site,GC = point$Ground_Cover,Position = point$Spatial_Position,ID = point$Survey_Field,X_Cor = point$X_Cor, Y_Cor = point$Y_Cor)
 
 variables <- merge(variables,field, by = "ID")
 
 head(variables);dim(variables)
 
-variables <- variables %>% dplyr::select(ID,Site,Field,Survey,X_Cor, Y_Cor,Height, GC, Position,Day_Sampled,Crop_Age_Days,Field_Area_m2,X1km_Prop_Crops,X1km_Rip_Prop,NDVImean_Field,NDVIsum_1km)
+variables <- variables %>% dplyr::select(ID,Site,Field,Survey,X_Cor, Y_Cor, GC, Position,Day_Sampled,Crop_Age_Days,Field_Area_m2,NDVIsum_1km)
 
 
 ##prep count data----
@@ -241,7 +241,6 @@ range(mod_data$Prop_Pred)
 
 head(mod_data);dim(mod_data)
 
-
 #MODELS----
 
 ##Step 1 - Modelling design variables----
@@ -287,19 +286,15 @@ summary(Position_Day_Age3)
 
 #point-level variables
 GC <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + GC + (1|Field/Survey),data = mod_data,family = binomial) 
-Height <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + Height + (1|Field/Survey),data = mod_data,family = binomial)
-
 
 #site-level variables
 Field_Area <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + Field_Area_Scaled + (1|Field/Survey),data = mod_data,family = binomial) 
-NDVI_Field  <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + NDVImean_Field + (1|Field/Survey),data = mod_data,family = binomial,glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 
 #landscape-level variables
 
-Prop_Rip  <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + X1km_Rip_Prop + (1|Field/Survey),data = mod_data,family = binomial, glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 NDVI_1000  <- glmer(Prop_Pred~ Position * Crop_Age_Days   +  Day_Sampled + NDVIsum_1km + (1|Field/Survey),data = mod_data,family = binomial)
 
-aictab(list(null = Null_Dom, positionxage_day = Position_Day_Age3, GC = GC, height = Height, Field_Area = Field_Area, NDVI_Field = NDVI_Field, Proportion_Rip = Prop_Rip, NDVI_Landscape = NDVI_1000))
+aictab(list(null = Null_Dom, positionxage_day = Position_Day_Age3, GC = GC, Field_Area = Field_Area, NDVI_Landscape = NDVI_1000))
 
 summary(Position_Day_Age3)
 
@@ -402,37 +397,27 @@ Sensitivity_1$Position <- as.factor(Sensitivity_1$Position)
 Sensitivity_1$Field_Area_Scaled <-scale(Sensitivity_1$Field_Area_m2)
 Sensitivity_1$NDVI1km_Scale <-scale(Sensitivity_1$NDVIsum_1km)
 
-NDVIsum_1km
-
 Null_Sense  <- glmer(Prop_Pred~ 1 + (1|Field/Survey),data = Sensitivity_1,family = binomial)
 
 positionxage_day_Sense <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale+ (1|Field/Survey),data = Sensitivity_1,family = binomial,glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 
 #point-level variables
 GC_Sense <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + GC + (1|Field/Survey),data = Sensitivity_1,family = binomial, glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000))) 
-Height_Sense <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + Height + (1|Field/Survey),data = Sensitivity_1,family = binomial,glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 
 
 #site-level variables
 Field_Area_Sense <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + Field_Area_Scaled + (1|Field/Survey),data = Sensitivity_1,family = binomial, glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000))) 
-NDVI_Field_Sense  <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + NDVImean_Field + (1|Field/Survey),data = Sensitivity_1,family = binomial,glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 
 #landscape-level variables
 
-Prop_Rip_Sense  <- glmer(Prop_Pred~ Position * Crop_Age_Scale +  Sample_Day_Scale + X1km_Rip_Prop + (1|Field/Survey),data = Sensitivity_1,family = binomial, glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 10000)))
 NDVI_1000_Sense  <- glmer(Prop_Pred~ Position * Crop_Age_Scale   +  Sample_Day_Scale + NDVI1km_Scale + (1|Field/Survey),data = Sensitivity_1,family = binomial) # didn't converge
 
-aictab(list(Null = Null_Sense, positionxage_day = positionxage_day_Sense, GC = GC_Sense, height = Height_Sense, Field_Area = Field_Area_Sense, NDVI_Field = NDVI_Field_Sense, Proportion_Rip = Prop_Rip_Sense, NDVI_Landscape = NDVI_1000_Sense))
+aictab(list(Null = Null_Sense, positionxage_day = positionxage_day_Sense, GC = GC_Sense, Field_Area = Field_Area_Sense, NDVI_Landscape = NDVI_1000_Sense))
 
 
 
-#SPATIAL AUTOCORRELATION and VIF CHECK----
+#SPATIAL AUTOCORRELATION ----
 
-
-#VIF CHECK----
-library("car")
-
-VIF_Res_1 <- vif(Position_Day_Age3) 
 
 ##Top ranked model----
 
@@ -759,15 +744,13 @@ plotQQunif(Pred_Mod_diagnostic)
 mtext("f)", side = 3, line = 0, adj = -0.25, cex = 0.8)
 
 ##Forest plots----
-summary(NDVI_Field)
 summary(NDVI_1000)
-summary(Height)
 summary(Field_Area)
 summary(GC)
 
 
 term_map <- c(
-  "(Intercept)" = "Intercept", "NDVImean_Field" = "Field NDVI",
+  "(Intercept)" = "Intercept",
   "Crop_Age_Scale" = "Age", "Sample_Day_Scale" = "Day", 
   "PositionOuter"= "Position (Edge)",
   "PositionOuter:Crop_Age_Scale" ="Position (Edge):Age", 
@@ -777,7 +760,9 @@ term_map <- c(
   "PositionOuter:Crop_Age_Days" = "Position (Edge):Age")
 
 
-Mods_list <- list(NDVI_Field = NDVI_Field, NDVI_1000 = NDVI_1000, Height=Height, Field_Area= Field_Area, GC=GC)
+Mods_list <- list(NDVI_1000 = NDVI_1000, 
+                  Field_Area= Field_Area, 
+                  GC=GC)
 
 Mods_list[1]
 
@@ -813,38 +798,26 @@ Forest <- lapply(Forest, function(df) {
 })
 
 
-dev.new(height=8,width=15,dpi=60,pointsize=14,noRStudioGD = T)
-par(mar=c(6,10,1,1),mfrow=c(2,3),mgp=c(2.5,1,0),xpd = F)
+dev.new(height=12,width=15,dpi=60,pointsize=14,noRStudioGD = T)
+par(mar=c(6,10,1,1),mfrow=c(2,2),mgp=c(2.5,1,0),xpd = F)
 
 plot(x=rev(Forest[[1]]$est),y=1:length(Forest[[1]]$term),ylab="",xlab="Model Estimate",pch=16,yaxt="n",xlim = c(min(Forest[[1]]$lci),max(Forest[[1]]$uci)),cex.axis=0.9,cex.lab=1.2)
 axis(2, at=1:length(Forest[[1]]$term),labels = rev(Forest[[1]]$term),las=1,cex.axis=1.1)
 arrows(x0 = 0,y0 = 0.5,x1 = 0,y1 = 10,length = 0)
 arrows(x0 = rev(Forest[[1]]$lci),y0 = 1:length(Forest[[1]]$term),x1 = rev(Forest[[1]]$uci),y1 = 1:length(Forest[[1]]$term),length = 0)
-mtext("a)",side = 3,line = -0.5,at=-16,cex = 0.8)
+mtext("a)",side = 3,line = -0.5,at=-19,cex = 1)
 
 plot(x=rev(Forest[[2]]$est),y=1:length(Forest[[2]]$term),ylab="",xlab="Model Estimate",pch=16,yaxt="n",xlim = c(min(Forest[[2]]$lci),max(Forest[[2]]$uci)),cex.axis=0.9,cex.lab=1.2)
 axis(2, at=1:length(Forest[[2]]$term),labels = rev(Forest[[2]]$term),las=1,cex.axis=1.1)
 arrows(x0 = 0,y0 = 0.5,x1 = 0,y1 = 10,length = 0)
 arrows(x0 = rev(Forest[[2]]$lci),y0 = 1:length(Forest[[2]]$term),x1 = rev(Forest[[2]]$uci),y1 = 1:length(Forest[[2]]$term),length = 0)
-mtext("b)",side = 3,line = -0.5,at=-16,cex = 0.8)
+mtext("b)",side = 3,line = -0.5,at=-4.5,cex = 1)
 
 plot(x=rev(Forest[[3]]$est),y=1:length(Forest[[3]]$term),ylab="",xlab="Model Estimate",pch=16,yaxt="n",xlim = c(min(Forest[[3]]$lci),max(Forest[[3]]$uci)),cex.axis=0.9,cex.lab=1.2)
 axis(2, at=1:length(Forest[[3]]$term),labels = rev(Forest[[3]]$term),las=1,cex.axis=1.1)
 arrows(x0 = 0,y0 = 0.5,x1 = 0,y1 = 10,length = 0)
 arrows(x0 = rev(Forest[[3]]$lci),y0 = 1:length(Forest[[3]]$term),x1 = rev(Forest[[3]]$uci),y1 = 1:length(Forest[[3]]$term),length = 0)
-mtext("c)",side = 3,line = -0.5,at=-4.5,cex = 0.8)
-
-plot(x=rev(Forest[[4]]$est),y=1:length(Forest[[4]]$term),ylab="",xlab="Model Estimate",pch=16,yaxt="n",xlim = c(min(Forest[[4]]$lci),max(Forest[[4]]$uci)),cex.axis=0.8,cex.lab=1.2)
-axis(2, at=1:length(Forest[[4]]$term),labels = rev(Forest[[4]]$term),las=1,cex.axis=1.1)
-arrows(x0 = 0,y0 = 0.5,x1 = 0,y1 = 10,length = 0)
-arrows(x0 = rev(Forest[[4]]$lci),y0 = 1:length(Forest[[4]]$term),x1 = rev(Forest[[4]]$uci),y1 = 1:length(Forest[[4]]$term),length = 0)
-mtext("d)",side = 3,line = -0.5,at=-3.2,cex = 0.8)
-
-plot(x=rev(Forest[[5]]$est),y=1:length(Forest[[5]]$term),ylab="",xlab="Model Estimate",pch=16,yaxt="n",xlim = c(min(Forest[[5]]$lci),max(Forest[[5]]$uci)),cex.axis=0.9,cex.lab=1.2)
-axis(2, at=1:length(Forest[[2]]$term),labels = rev(Forest[[5]]$term),las=1,cex.axis=1.1)
-arrows(x0 = 0,y0 = 0.5,x1 = 0,y1 = 10,length = 0)
-arrows(x0 = rev(Forest[[5]]$lci),y0 = 1:length(Forest[[5]]$term),x1 = rev(Forest[[5]]$uci),y1 = 1:length(Forest[[5]]$term),length = 0)
-mtext("e)",side = 3,line = -0.5,at=-5.3,cex = 0.8)
+mtext("c)",side = 3,line = -0.5,at=-6.5,cex = 1)
 
 
 #END----
