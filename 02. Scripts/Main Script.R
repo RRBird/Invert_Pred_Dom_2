@@ -419,8 +419,6 @@ aictab(list(Null = Null_Sense, positionxage_day = positionxage_day_Sense, GC = G
 #SPATIAL AUTOCORRELATION ----
 
 
-##Top ranked model----
-
 #loop needs a dev.new window open to plot while it runs
 dev.new(height=10,width=10,dpi=80,pointsize=14,noRStudioGD = T)
 
@@ -474,6 +472,9 @@ spatial_test$method #Method used to get statistic
 
 TopModSpat <- spatial_result
 #No Spatial Autocorrelation found in any of the fields/surveys
+
+
+Dom_Mod_diagnostic <- simulateResiduals(Position_Day_Age3, n = 1000)
 
 
 #PRED AND HERB COUNT MODELS----
@@ -697,7 +698,7 @@ plot(x = mod_data$Crop_Age_Scale[mod_data$Herb_Count < 8],y = mod_data$Herb_Coun
 polygon(x = c(Herb_Pred3$Crop_Age_Scale[HH],rev(Herb_Pred3$Crop_Age_Scale[HH])), y = c(Herb_Pred3$lci[HH],rev(Herb_Pred3$uci[HH])),col = rgb(0.7, 0.7, 0.7, 0.7),border = NA)
 lines(x=Herb_Pred3$Crop_Age_Scale[HH],y = Herb_Pred3$fit[HH],lwd = 2,lty = 1, col = 'grey30')
 axis(side=1, at=seq(from=min(Herb_Pred3$Crop_Age_Scale),to=max(Herb_Pred3$Crop_Age_Scale),length.out=5),labels=round(seq(from=min(mod_data$Crop_Age_Days),to=max(mod_data$Crop_Age_Days),length.out=5),-1),cex.axis = 0.85)
-mtext("f)", side =3, line =0.5, at =-2, cex = 0.8)
+mtext("e)", side =3, line =0.5, at =-2, cex = 0.8)
 
 polygon(x = c(Herb_Pred3$Crop_Age_Scale[H_H],rev(Herb_Pred3$Crop_Age_Scale[H_H])), y = c(Herb_Pred3$lci[H_H],rev(Pred_Pred3$uci[H_H])),col = rgb(0.7, 0.7, 0.7, 0.7),border = NA)
 lines(x=Herb_Pred3$Crop_Age_Scale[H_H],y = Herb_Pred3$fit[H_H],lwd = 2,lty = 2, col = 'grey30')
@@ -713,7 +714,7 @@ polygon(x = c(Herb_Pred3$Sample_Day_Scale[H],rev(Herb_Pred3$Sample_Day_Scale[H])
 lines(x=Herb_Pred3$Sample_Day_Scale[H],y = Herb_Pred3$fit[H],lwd = 2,col = 'grey30')
 axis(side=1, at=seq(from=min(Herb_Pred3$Sample_Day_Scale),to=max(Herb_Pred3$Sample_Day_Scale),length.out=5),labels=round(seq(from=min(mod_data$Day_Sampled),to=max(mod_data$Day_Sampled),length.out=5),-1),cex.axis = 0.85)
 mtext("160", side =1, line =1, at =1.5, cex = 0.6)
-mtext("g)", side =3, line =0.5, at =-1.8, cex = 0.8)
+mtext("f)", side =3, line =0.5, at =-1.8, cex = 0.8)
 mtext(side=1,line=3.2,at = -1.5,'Autumn/Winter',cex=0.6)
 mtext(side=1,line=3.2,at = 1.5,'Spring',cex=0.6)
 arrows(-0.40,-19.5,1,-19.5, length =0.1)
@@ -722,26 +723,35 @@ arrows(-0.40,-19.5,1,-19.5, length =0.1)
 
 
 ##Model Diagnostics----
-dev.new(height=10,width=15,dpi=80,pointsize=14,noRStudioGD = T)
-par(mar = c(4, 4, 3, 2), mfrow = c(2, 3), mgp = c(2.5, 1, 0), cex.lab = 0.8)
+dev.new(height=15,width=22,dpi=80,pointsize=14,noRStudioGD = T)
+par(mar = c(4, 4, 3, 2), mfrow = c(3, 3), mgp = c(2.5, 1, 0), cex.lab = 0.7)
 
-testDispersion(Herb_Mod_diagnostic)
+testDispersion(Dom_Mod_diagnostic)
 mtext("a)", side = 3, line = 0, adj = -0.2, cex = 0.8)
 
-testZeroInflation(Herb_Mod_diagnostic)     
+testZeroInflation(Dom_Mod_diagnostic)     
 mtext("b)", side = 3, line = 0, adj = -0.25, cex = 0.8)
 
-plotQQunif(Herb_Mod_diagnostic)
+plotQQunif(Dom_Mod_diagnostic)
 mtext("c)", side = 3, line = 0, adj = -0.25, cex = 0.8)
 
-testDispersion(Pred_Mod_diagnostic)  
+testDispersion(Herb_Mod_diagnostic)
 mtext("d)", side = 3, line = 0, adj = -0.2, cex = 0.8)
 
-testZeroInflation(Pred_Mod_diagnostic)    
+testZeroInflation(Herb_Mod_diagnostic)     
 mtext("e)", side = 3, line = 0, adj = -0.25, cex = 0.8)
 
-plotQQunif(Pred_Mod_diagnostic)
+plotQQunif(Herb_Mod_diagnostic)
 mtext("f)", side = 3, line = 0, adj = -0.25, cex = 0.8)
+
+testDispersion(Pred_Mod_diagnostic)  
+mtext("g)", side = 3, line = 0, adj = -0.2, cex = 0.8)
+
+testZeroInflation(Pred_Mod_diagnostic)    
+mtext("h)", side = 3, line = 0, adj = -0.25, cex = 0.8)
+
+plotQQunif(Pred_Mod_diagnostic)
+mtext("i)", side = 3, line = 0, adj = -0.25, cex = 0.8)
 
 ##Forest plots----
 summary(NDVI_1000)
@@ -755,7 +765,7 @@ term_map <- c(
   "PositionOuter"= "Position (Edge)",
   "PositionOuter:Crop_Age_Scale" ="Position (Edge):Age", 
   "NDVIsum_1km" = "NDVI Sum", 
-  "Field_Area_Scaled" = "Field Size", "GC" = "Ground Cover",
+  "Field_Area_Scaled" = "Field Area", "GC" = "Ground Cover",
   "Crop_Age_Days" = "Age", "Day_Sampled" = "Day",
   "PositionOuter:Crop_Age_Days" = "Position (Edge):Age")
 
